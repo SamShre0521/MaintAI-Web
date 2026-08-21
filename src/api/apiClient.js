@@ -1,7 +1,10 @@
 import axios from "axios";
+import { clearStoredAuth } from "../features/auth/authStorage";
+
+const DEFAULT_API_BASE_URL = "https://maintai-backend-uat.onrender.com/api";
 
 const apiClient = axios.create({
-    baseURL: "https://maintai-backend-uat.onrender.com/api",
+    baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,
     headers: {
         "Content-Type": "application/json",
     },
@@ -18,5 +21,23 @@ apiClient.interceptors.request.use((config) => {
 
     return config;
 });
+
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const isUnauthorized = error.response?.status === 401;
+        const isLoginRequest = error.config?.url?.endsWith("/auth/login");
+
+        if (isUnauthorized && !isLoginRequest) {
+            clearStoredAuth();
+
+            if (window.location.pathname !== "/") {
+                window.location.replace("/");
+            }
+        }
+
+        return Promise.reject(error);
+    },
+);
 
 export default apiClient;

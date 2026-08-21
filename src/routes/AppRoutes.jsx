@@ -3,6 +3,7 @@ import LoginPage from "../pages/LoginPage";
 import ManagerDashboardPage from "../pages/ManagerDashboardPage";
 import AssistantChatPage from "../pages/AssistantChatPage";
 import ManagerReviewPage from "../pages/ManagerReviewPage";
+import { ProtectedRoute, PublicOnlyRoute } from "./ProtectedRoutes";
 
 
 export default function AppRoutes(){
@@ -11,21 +12,27 @@ export default function AppRoutes(){
 
         <Routes>
 
-            <Route
-                path="/"
-                element={<LoginPage/>}
-            />
+            <Route element={<PublicOnlyRoute />}>
+                <Route
+                    path="/"
+                    element={<LoginPage/>}
+                />
+            </Route>
 
-            <Route
-                path="/manager"
-                element={<ManagerDashboardPage/>}
-            />
+            <Route element={<ProtectedRoute />}>
+                <Route
+                    path="/assistant"
+                    element={<AssistantChatPage/>}
+                />
+            </Route>
 
-            <Route
-                path="/assistant"
-                element={<AssistantChatPage/>}
-            />
-            <Route path="/manager/review/:feedbackId" element={<ManagerReviewPage />} />
+            <Route element={<ProtectedRoute allowedRoles={["manager"]} />}>
+                <Route
+                    path="/manager"
+                    element={<ManagerDashboardPage/>}
+                />
+                <Route path="/manager/review/:feedbackId" element={<ManagerReviewPage />} />
+            </Route>
 
         </Routes>
 

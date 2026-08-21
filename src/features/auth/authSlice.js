@@ -1,8 +1,19 @@
 import { createSlice } from "@reduxjs/toolkit";
+import {
+    clearStoredAuth,
+    readStoredAuth,
+    writeStoredAuth,
+} from "./authStorage";
+
+const storedAuth = readStoredAuth();
+
+if (!storedAuth.token || !storedAuth.user) {
+    clearStoredAuth();
+}
 
 const initialState = {
-    user: null,
-    token: null,
+    user: storedAuth.user,
+    token: storedAuth.token,
     isLoading: false,
     error: null,
 };
@@ -28,12 +39,7 @@ const authSlice = createSlice({
 
             state.token = action.payload.token;
 
-            localStorage.setItem("token", action.payload.token);
-
-            localStorage.setItem(
-                "user",
-                JSON.stringify(action.payload.user)
-            );
+            writeStoredAuth(action.payload);
         },
 
         loginFailure(state, action) {
@@ -49,9 +55,7 @@ const authSlice = createSlice({
 
             state.token = null;
 
-            localStorage.removeItem("token");
-
-            localStorage.removeItem("user");
+            clearStoredAuth();
         },
     },
 });

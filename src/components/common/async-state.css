@@ -1,0 +1,44 @@
+.async-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 72px;
+  padding: 24px;
+  border: 1px solid #e4dcc8;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #6b7280;
+  font-weight: 700;
+  text-align: center;
+}
+
+.async-state--error {
+  border-color: #fecaca;
+  background: #fffafa;
+  color: #dc2626;
+}
+
+.async-state__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e4dcc8;
+  border-top-color: #f1c84b;
+  border-radius: 50%;
+  animation: async-state-spin 0.8s linear infinite;
+}
+
+@keyframes async-state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .async-state__spinner {
+    animation: none;
+    border-top-color: #e4dcc8;
+    background: #f1c84b;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   MessageSquare,
@@ -15,6 +15,11 @@ import {
   managerFailure,
 } from "../features/manager/managerSlice";
 import { getFeedbackByStatus } from "../features/manager/managerService";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from "../components/common/AsyncState";
 
 import "./manager-dashboard.css";
 import { useNavigate } from "react-router-dom";
@@ -25,11 +30,8 @@ export default function ManagerDashboard() {
   const { pendingFeedbacks, approvedFeedbacks, isLoading, error } =
     useSelector((state) => state.manager);
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
   const navigate = useNavigate();
-  async function loadDashboard() {
+  const loadDashboard = useCallback(async () => {
     try {
       dispatch(managerStart());
 
@@ -45,7 +47,11 @@ export default function ManagerDashboard() {
     } catch (err) {
       dispatch(managerFailure(err.message));
     }
-  }
+  }, [dispatch]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   const totalFeedbacks = pendingFeedbacks.length + approvedFeedbacks.length;
 
@@ -67,9 +73,9 @@ export default function ManagerDashboard() {
         </button>
       </div>
 
-      {isLoading && <div className="loading-box">Loading dashboard...</div>}
+      {isLoading && <LoadingState>Loading dashboard...</LoadingState>}
 
-      {error && <div className="error-box">{error}</div>}
+      {error && <ErrorState>{error}</ErrorState>}
 
       {!isLoading && (
         <>
@@ -114,7 +120,7 @@ export default function ManagerDashboard() {
             </div>
 
             {pendingFeedbacks.length === 0 ? (
-              <div className="empty-state">No pending approvals.</div>
+              <EmptyState>No pending approvals.</EmptyState>
             ) : (
               <div className="pending-list">
                 {pendingFeedbacks.map((item) => (

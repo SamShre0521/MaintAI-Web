@@ -201,21 +201,6 @@
   cursor: pointer;
 }
 
-.loading-box,
-.error-box,
-.empty-state {
-  background: white;
-  border: 1px solid #e4dcc8;
-  border-radius: 20px;
-  padding: 24px;
-  color: #6b7280;
-  font-weight: 700;
-}
-
-.error-box {
-  color: #dc2626;
-}
-
 @media (max-width: 1100px) {
   .metric-grid {
     grid-template-columns: repeat(2, minmax(180px, 1fr));
