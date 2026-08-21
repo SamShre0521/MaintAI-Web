@@ -1,10 +1,10 @@
 import axios from "axios";
-import { clearStoredAuth } from "../features/auth/authStorage";
+import { clearStoredAuth } from "../features/auth/authStorage.js";
 
 const DEFAULT_API_BASE_URL = "https://maintai-backend-uat.onrender.com/api";
 
 const apiClient = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,
+    baseURL: import.meta.env?.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,
     headers: {
         "Content-Type": "application/json",
     },

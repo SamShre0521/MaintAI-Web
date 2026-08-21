@@ -1,59 +1,53 @@
-import apiClient from "../../api/apiClient";
+import apiClient from "../../api/apiClient.js";
 
-export const getMachines = async () => {
-  const response = await apiClient.get("/machines");
+export const createChatService = (client = apiClient) => ({
+  async getMachines() {
+    const response = await client.get("/machines");
+    return response.data.machines || [];
+  },
 
-  console.log("Machines response:", response.data);
+  async sendChatMessage({ message, machineId, sessionId, attachments = [] }) {
+    if (attachments.length === 0) {
+      const response = await client.post("/chat", {
+        message,
+        ...(sessionId ? { sessionId } : {}),
+        ...(!sessionId && machineId ? { machineId } : {}),
+      });
+      return response.data;
+    }
 
-  return response.data.machines || [];
-};
+    const formData = new FormData();
+    formData.append("message", message);
+    if (sessionId) formData.append("sessionId", sessionId);
+    if (!sessionId && machineId) formData.append("machineId", machineId);
+    attachments.forEach(({ file }) => formData.append("files", file, file.name));
 
-export const sendChatMessage = async ({ message, machineId, sessionId }) => {
-  const payload = {
-    message,
-    machineId,
-  };
+    const response = await client.post("/chat", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return response.data;
+  },
 
-  if (sessionId) {
-    payload.sessionId = sessionId;
-  }
+  async getChatSessions() {
+    const response = await client.get("/sessions");
+    return response.data.sessions || [];
+  },
 
-  const response = await apiClient.post("/chat", payload);
-  return response.data;
-};
+  async getSessionMessages(sessionId) {
+    const response = await client.get(`/sessions/${sessionId}/messages`);
+    return response.data.messages || [];
+  },
 
-export const getChatSessions = async () => {
-  const response = await apiClient.get("/sessions");
+  async submitChatFeedback(payload) {
+    const response = await client.post("/feedback", payload);
+    return response.data;
+  },
+});
 
-  console.log("Sessions response:", response.data);
+const chatService = createChatService();
 
-  return response.data.sessions || [];
-};
-
-export const getSessionMessages = async (sessionId) => {
-  const response = await apiClient.get(`/sessions/${sessionId}/messages`);
-
-  console.log("Session messages response:", response.data);
-
-  return response.data.messages || [];
-};
-
-export const submitChatFeedback = async ({
-  sessionId,
-  companyId,
-  question,
-  answer,
-  engineerFeedback,
-  conversation,
-}) => {
-  const response = await apiClient.post("/feedback", {
-    sessionId,
-    companyId,
-    question,
-    answer,
-    engineerFeedback,
-    conversation,
-  });
-
-  return response.data;
-};
+export const getMachines = () => chatService.getMachines();
+export const sendChatMessage = (payload) => chatService.sendChatMessage(payload);
+export const getChatSessions = () => chatService.getChatSessions();
+export const getSessionMessages = (sessionId) => chatService.getSessionMessages(sessionId);
+export const submitChatFeedback = (payload) => chatService.submitChatFeedback(payload);

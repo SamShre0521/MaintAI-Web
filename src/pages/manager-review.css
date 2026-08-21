@@ -1,5 +1,19 @@
 .review-page {
+  height: calc(100dvh - var(--header-height) - var(--page-block-padding));
+  overflow-y: auto;
+  overflow-x: hidden;
   padding-bottom: 90px;
+  padding-right: 8px;
+  scrollbar-gutter: stable;
+}
+
+.review-page::-webkit-scrollbar {
+  width: 8px;
+}
+
+.review-page::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #d7d7d7;
 }
 
 .review-top {
@@ -38,6 +52,11 @@
   color: #16a34a;
 }
 
+.review-status.rejected {
+  background: #fff1f2;
+  color: #dc2626;
+}
+
 .review-title {
   margin: 26px 0 20px;
   font-size: 34px;
@@ -47,12 +66,88 @@
 
 .issue-summary-card,
 .answer-card,
-.comment-card {
+.comment-card,
+.conversation-card {
   background: white;
   border: 1px solid #e4dcc8;
   border-radius: 26px;
   padding: 26px;
   margin-bottom: 20px;
+}
+
+.conversation-card h2 {
+  margin: 0 0 20px;
+  color: #111827;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.conversation-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.conversation-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.conversation-row--user {
+  justify-content: flex-end;
+}
+
+.conversation-row .message-avatar {
+  flex: 0 0 auto;
+}
+
+.conversation-bubble {
+  min-width: 0;
+  max-width: min(760px, 82%);
+  padding: 14px 16px;
+  border: 1px solid #e4dcc8;
+  border-radius: 20px;
+  background: #ffffff;
+  color: #111827;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.conversation-row--user .conversation-bubble {
+  background: #fff1be;
+}
+
+.conversation-bubble p {
+  margin: 0;
+}
+
+.conversation-bubble time {
+  display: block;
+  margin-top: 8px;
+  color: #8d8d8d;
+  font-size: 11px;
+  text-align: right;
+}
+
+.engineer-feedback-marker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #fed7aa;
+  border-radius: 18px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.engineer-feedback-marker.correct {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
 }
 
 .issue-summary-card h2 {
@@ -69,6 +164,7 @@
 }
 
 .info-card {
+  min-width: 0;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -94,6 +190,7 @@
   color: #111827;
   font-size: 15px;
   font-weight: 900;
+  overflow-wrap: anywhere;
 }
 
 .answer-header {
@@ -150,8 +247,6 @@
 }
 
 .review-action-bar {
-  position: sticky;
-  bottom: 0;
   background: white;
   border: 1px solid #e4dcc8;
   border-radius: 22px;
@@ -159,7 +254,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 14px;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 
 .reject-btn,
@@ -175,6 +270,12 @@
   gap: 8px;
 }
 
+.reject-btn:disabled,
+.approve-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .reject-btn {
   background: #fff1f2;
   color: #dc2626;
@@ -185,14 +286,53 @@
   color: #111827;
 }
 
-.review-empty {
-  background: white;
-  border-radius: 24px;
-  padding: 30px;
-}
-
 @media (max-width: 1100px) {
   .info-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .conversation-bubble {
+    max-width: 90%;
+  }
+
+  .review-action-bar {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .reject-btn,
+  .approve-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .review-page {
+    padding-right: 0;
+  }
+
+  .review-title {
+    margin-top: 20px;
+    font-size: 28px;
+  }
+
+  .issue-summary-card,
+  .answer-card,
+  .comment-card,
+  .conversation-card {
+    padding: 17px;
+    border-radius: 20px;
+  }
+
+  .issue-summary-card h2 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
   }
 }

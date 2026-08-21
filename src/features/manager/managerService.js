@@ -1,28 +1,74 @@
-import apiClient from "../../api/apiClient";
+import apiClient from "../../api/apiClient.js";
 
-export const getFeedbackByStatus = async (status) => {
-  const response = await apiClient.get("/manager/feedback", {
-    params: { status },
-  });
+export const MANAGER_FEEDBACK_STATUSES = ["pending", "approved", "rejected"];
+export const MACHINE_DOCUMENT_EXTENSIONS = [
+  "pdf",
+  "doc",
+  "docx",
+  "txt",
+  "csv",
+  "xls",
+  "xlsx",
+];
 
-  return response.data.feedbacks || [];
-};
+export const createManagerService = (client = apiClient) => ({
+  async getFeedbackByStatus(status) {
+    if (!MANAGER_FEEDBACK_STATUSES.includes(status)) {
+      throw new Error(`Unsupported feedback status: ${status}`);
+    }
 
+    const response = await client.get("/manager/feedback", {
+      params: { status },
+    });
 
-export const approveFeedback = async (feedbackId, managerComment) => {
-  const response = await apiClient.patch(`/manager/feedback/${feedbackId}`, {
-    managerStatus: "approved",
-    managerComment,
-  });
+    return response.data.feedbacks || [];
+  },
 
-  return response.data;
-};
+  async getFeedbackById(feedbackId) {
+    const feedbackGroups = await Promise.all(
+      MANAGER_FEEDBACK_STATUSES.map((status) =>
+        this.getFeedbackByStatus(status),
+      ),
+    );
 
-export const rejectFeedback = async (feedbackId, managerComment) => {
-  const response = await apiClient.patch(`/manager/feedback/${feedbackId}`, {
-    managerStatus: "rejected",
-    managerComment,
-  });
+    return feedbackGroups.flat().find((item) => item._id === feedbackId) || null;
+  },
 
-  return response.data;
-};
+  async updateFeedback(feedbackId, managerStatus, managerComment) {
+    const response = await client.patch(`/manager/feedback/${feedbackId}`, {
+      managerStatus,
+      managerComment,
+    });
+
+    return response.data;
+  },
+
+  async uploadMachine({ machineName, specifications, file }) {
+    const formData = new FormData();
+    formData.append("machineName", machineName);
+    formData.append("specifications", specifications);
+    formData.append("files", file, file.name);
+
+    const response = await client.post("/machines", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    return response.data;
+  },
+});
+
+const managerService = createManagerService();
+
+export const getFeedbackByStatus = (status) =>
+  managerService.getFeedbackByStatus(status);
+
+export const getFeedbackById = (feedbackId) =>
+  managerService.getFeedbackById(feedbackId);
+
+export const approveFeedback = (feedbackId, managerComment) =>
+  managerService.updateFeedback(feedbackId, "approved", managerComment);
+
+export const rejectFeedback = (feedbackId, managerComment) =>
+  managerService.updateFeedback(feedbackId, "rejected", managerComment);
+
+export const uploadMachine = (payload) => managerService.uploadMachine(payload);

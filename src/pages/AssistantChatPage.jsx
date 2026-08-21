@@ -1,598 +1,277 @@
-import { useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Bot,
-  Plus,
-  Search,
-  Send,
-  Paperclip,
-  LogOut,
-  MessageSquare,
-  Settings,
-  Wrench,
+  Bot, CheckCircle, FileText, LayoutDashboard, LogOut, MessageSquare,
+  Menu, Paperclip, Plus, Send, Wrench, X,
 } from "lucide-react";
-import {
-  getMachines,
-  sendChatMessage,
-  getChatSessions,
-  getSessionMessages,
-  submitChatFeedback,
-} from "../features/chat/chatService";
-import "./assistant-chatpage.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
 import { logout } from "../features/auth/authSlice";
+import { ErrorState } from "../components/common/AsyncState";
+import NotificationBell from "../components/notifications/NotificationBell";
+import { useResponsiveDrawer } from "../components/layout/useResponsiveDrawer";
+import { CHAT_ATTACHMENT_ACCEPT } from "../features/chat/chatValidation";
+import { useAssistantChat } from "../features/chat/useAssistantChat";
+import { getFeedbackBySession } from "../features/feedback/feedbackService";
+import { getHistoryDestination } from "../features/feedback/feedbackValidation";
+import "./assistant-chatpage.css";
 
-const AssistantChatPage = () => {
+const suggestions = [
+  { title: "Machine not starting", description: "Get possible causes and checks" },
+  { title: "Pressure is low", description: "Troubleshoot hydraulic pressure" },
+  { title: "Motor overheating", description: "Find electrical/mechanical causes" },
+];
+
+const sourceTitles = {
+  internal_knowledge: "MaintAI Internal Knowledge",
+  machine_document: "MaintAI Internal Knowledge",
+  machine_manual: "MaintAI Internal Knowledge",
+  manual: "MaintAI Internal Knowledge",
+  approved_knowledge_base: "Approved Knowledge Base",
+  approved_feedback: "Approved Knowledge Base",
+  knowledge_base: "Approved Knowledge Base",
+  mixed: "Internal Knowledge + Knowledge Base",
+  general_ai: "General AI Knowledge",
+};
+
+export default function AssistantChatPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
-
-  const [message, setMessage] = useState("");
-  const [messages, setMessages] = useState([]);
-
-  const [machines, setMachines] = useState([]);
-  const [selectedMachineId, setSelectedMachineId] = useState("");
-
-  const [currentSessionId, setCurrentSessionId] = useState(null);
-
-  const [loading, setLoading] = useState(false);
-  const [machinesLoading, setMachinesLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  const [recentChats, setRecentChats] = useState([]);
-  const [sessionsLoading, setSessionsLoading] = useState(true);
-  const [activeSessionLoading, setActiveSessionLoading] = useState(false);
-
-  const [feedbackLoadingMessageId, setFeedbackLoadingMessageId] =
-    useState(null);
-  const [submittedFeedbackMessageIds, setSubmittedFeedbackMessageIds] =
-    useState([]);
-
-  const messagesAreaRef = useRef(null);
-
-  const suggestions = [
-    {
-      title: "Machine not starting",
-      description: "Get possible causes and checks",
-    },
-    {
-      title: "Pressure is low",
-      description: "Troubleshoot hydraulic pressure",
-    },
-    {
-      title: "Motor overheating",
-      description: "Find electrical/mechanical causes",
-    },
-  ];
-
-  const loadSessions = async () => {
-    try {
-      setSessionsLoading(true);
-
-      const sessions = await getChatSessions();
-      setRecentChats(sessions);
-    } catch (error) {
-      console.log("Sessions fetch error:", error);
-      setRecentChats([]);
-    } finally {
-      setSessionsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadInitialData = async () => {
-      try {
-        const machineList = await getMachines();
-
-        if (isMounted) {
-          setMachines(machineList);
-
-          if (machineList.length > 0) {
-            setSelectedMachineId(machineList[0]._id);
-          }
-
-          setMachinesLoading(false);
-        }
-      } catch (error) {
-        console.log("Machine load error:", error);
-
-        if (isMounted) {
-          const message =
-            error.response?.data?.error ||
-            error.response?.data?.message ||
-            "Failed to load machines";
-
-          setErrorMessage(message);
-          setMachinesLoading(false);
-        }
-      }
-
-      try {
-        const sessions = await getChatSessions();
-
-        if (isMounted) {
-          setRecentChats(sessions);
-          setSessionsLoading(false);
-        }
-      } catch (error) {
-        console.log("Sessions load error:", error);
-
-        if (isMounted) {
-          setRecentChats([]);
-          setSessionsLoading(false);
-        }
-      }
-    };
-
-    loadInitialData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const fileInputRef = useRef(null);
+  const [historyLookup, setHistoryLookup] = useState({ session: null, error: null });
+  const user = useSelector((state) => state.auth.user);
+  const isManager = user?.role?.toLowerCase() === "manager";
+  const userDisplayName = user?.name || user?.email || "User";
+  const {
+    isCompact,
+    isOpen,
+    openDrawer,
+    closeDrawer,
+    triggerRef,
+    drawerRef,
+  } = useResponsiveDrawer(location.pathname);
+  const {
+    state, setDraft, selectMachine, addAttachments, removeAttachment,
+    sendMessage, openSession, submitResolution, continueTroubleshooting,
+    startNewChat, resetChat,
+  } = useAssistantChat();
 
   const handleLogout = () => {
+    closeDrawer(false);
+    resetChat();
     dispatch(logout());
     navigate("/");
   };
 
   const handleNewChat = () => {
-    setMessages([]);
-    setCurrentSessionId(null);
-    setMessage("");
-    setErrorMessage("");
-
-    setTimeout(() => {
-      messagesAreaRef.current?.scrollTo({
-        top: 0,
-        behavior: "smooth",
-      });
-    }, 100);
+    startNewChat();
+    closeDrawer(false);
   };
 
-  const handleSuggestionClick = (text) => {
-    setMessage(text);
+  const openManagerDashboard = () => {
+    closeDrawer(false);
+    navigate("/manager");
   };
 
-  const handleOpenSession = async (session) => {
+  const handleHistoryClick = async (session, isRetry = false) => {
+    if ((!isRetry && historyLookup.session) || state.isSending) return;
+    setHistoryLookup({ session, error: null });
     try {
-      setActiveSessionLoading(true);
-      setErrorMessage("");
-
-      setCurrentSessionId(session.sessionId);
-
-      if (session.machineId) {
-        const machineId =
-          typeof session.machineId === "object"
-            ? session.machineId._id
-            : session.machineId;
-
-        setSelectedMachineId(machineId);
+      const feedback = await getFeedbackBySession(session.sessionId);
+      const destination = getHistoryDestination({ feedback, sessionId: session.sessionId });
+      if (destination) {
+        closeDrawer(false);
+        navigate(destination, { state: { feedback } });
+      } else {
+        await openSession(session);
+        closeDrawer(false);
+        setHistoryLookup({ session: null, error: null });
       }
-
-      const oldMessages = await getSessionMessages(session.sessionId);
-
-      const formattedMessages = oldMessages.map((item) => ({
-        id: item._id,
-        role: item.role,
-        content: item.content,
-        canSubmitFeedback: false,
-      }));
-
-      setMessages(formattedMessages);
-
-      setTimeout(() => {
-        messagesAreaRef.current?.scrollTo({
-          top: 0,
-          behavior: "smooth",
-        });
-      }, 100);
     } catch (error) {
-      console.log("Open session error:", error);
-
-      const message =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        "Failed to open chat history";
-
-      setErrorMessage(message);
-    } finally {
-      setActiveSessionLoading(false);
-    }
-  };
-
-  const handleSubmitFeedback = async (assistantMessage, engineerFeedback) => {
-    if (!currentSessionId) {
-      setErrorMessage("Please wait. Chat session is not ready yet.");
-      return;
-    }
-
-    const assistantIndex = messages.findIndex(
-      (item) => item.id === assistantMessage.id,
-    );
-
-    const previousUserMessage = [...messages]
-      .slice(0, assistantIndex)
-      .reverse()
-      .find((item) => item.role === "user");
-
-    if (!previousUserMessage) {
-      setErrorMessage("Could not find question for this answer.");
-      return;
-    }
-
-    try {
-      setFeedbackLoadingMessageId(assistantMessage.id);
-      setErrorMessage("");
-
-      const loggedInUser = JSON.parse(localStorage.getItem("user"));
-      const companyId = loggedInUser?.companyId;
-
-      await submitChatFeedback({
-        sessionId: currentSessionId,
-        companyId,
-        question: previousUserMessage.content,
-        answer: assistantMessage.content,
-        engineerFeedback,
-        conversation: messages.map((item) => ({
-          role: item.role,
-          content: item.content,
-          createdAt: new Date(),
-        })),
+      setHistoryLookup({
+        session,
+        error: error.response?.data?.error || error.response?.data?.message || "Failed to check feedback for this chat.",
       });
-
-      setSubmittedFeedbackMessageIds((previous) => [
-        ...previous,
-        assistantMessage.id,
-      ]);
-    } catch (error) {
-      console.log("Submit feedback error:", error);
-
-      const message =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        "Failed to submit feedback";
-
-      setErrorMessage(message);
-    } finally {
-      setFeedbackLoadingMessageId(null);
     }
   };
-
-  const handleSend = async () => {
-    const cleanMessage = message.trim();
-
-    if (!cleanMessage) return;
-
-    if (!selectedMachineId) {
-      setErrorMessage("Please select a machine before sending message.");
-      return;
-    }
-
-    const userMessage = {
-      id: Date.now(),
-      role: "user",
-      content: cleanMessage,
-      canSubmitFeedback: false,
-    };
-
-    setMessages((previousMessages) => [
-      ...previousMessages.map((item) => ({
-        ...item,
-        canSubmitFeedback: false,
-      })),
-      userMessage,
-    ]);
-    setMessage("");
-    setLoading(true);
-    setErrorMessage("");
-
-    try {
-      const data = await sendChatMessage({
-        message: cleanMessage,
-        machineId: selectedMachineId,
-        sessionId: currentSessionId,
-      });
-
-      if (data.sessionId) {
-        setCurrentSessionId(data.sessionId);
-      }
-
-      loadSessions();
-
-      const assistantMessage = {
-        id: Date.now() + 1,
-        role: "assistant",
-        content: data.reply || data.error || "No reply received.",
-        title: data.title,
-        retrievalQuery: data.retrievalQuery,
-        usedKnowledge: data.usedKnowledge,
-        sourceType: data.sourceType,
-        sourceMessage: data.sourceMessage,
-        canSubmitFeedback: true,
-      };
-
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        assistantMessage,
-      ]);
-    } catch (error) {
-      console.log("Chat error:", error);
-
-      const errorText =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        "Something went wrong while sending message.";
-
-      const assistantErrorMessage = {
-        id: Date.now() + 2,
-        role: "assistant",
-        content: errorText,
-        isError: true,
-      };
-
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        assistantErrorMessage,
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const latestAssistantMessage = [...messages]
-    .reverse()
-    .find(
-      (item) =>
-        item.role === "assistant" && !item.isError && item.canSubmitFeedback,
-    );
 
   return (
     <div className="chat-page">
-      <aside className="chat-sidebar">
-        <div className="sidebar-header">
-          <div className="sidebar-logo">
-            <Bot size={28} />
-          </div>
-
-          <div>
-            <h2>SmartAssist</h2>
-            <p>AI Knowledge Assistant</p>
-          </div>
-        </div>
-
-        <button className="new-chat-btn" onClick={handleNewChat}>
-          <Plus size={20} />
-          New Chat
+      <aside
+        ref={drawerRef}
+        id="assistant-sidebar"
+        className={`chat-sidebar ${isOpen ? "chat-sidebar--open" : ""}`}
+        aria-label="Chat navigation"
+        aria-hidden={isCompact ? !isOpen : undefined}
+        inert={isCompact && !isOpen ? true : undefined}
+      >
+        <button
+          type="button"
+          className="drawer-close-button chat-drawer-close"
+          data-drawer-close
+          aria-label="Close chat navigation"
+          onClick={() => closeDrawer(true)}
+        >
+          <X size={22} />
         </button>
 
-        <div className="sidebar-search">
-          <Search size={18} />
-          <input type="text" placeholder="Search chats" />
+        <div className="chat-user-profile">
+          <div className="chat-user-avatar" aria-hidden="true">
+            <Bot size={26} />
+          </div>
+          <div className="chat-user-details">
+            <strong title={userDisplayName}>{userDisplayName}</strong>
+            <span>{user?.role || "User"}</span>
+          </div>
         </div>
 
+        <button className="new-chat-btn" onClick={handleNewChat} disabled={state.isSending || state.feedbackLoading}><Plus size={20} />New Chat</button>
         <div className="recent-section">
           <p className="section-label">Recent Chats</p>
-
-          {sessionsLoading ? (
-            <p className="sidebar-small-text">Loading chats...</p>
-          ) : recentChats.length === 0 ? (
-            <p className="sidebar-small-text">No recent chats yet</p>
-          ) : (
-            recentChats.map((session) => (
-              <button
-                className={`recent-chat-item ${
-                  currentSessionId === session.sessionId ? "active" : ""
-                }`}
-                key={session.sessionId}
-                onClick={() => handleOpenSession(session)}
-              >
-                <MessageSquare size={18} />
-                <span>{session.title || "Untitled Chat"}</span>
-              </button>
-            ))
-          )}
+          {historyLookup.error && <div className="history-lookup-error"><ErrorState>{historyLookup.error}</ErrorState><button onClick={() => handleHistoryClick(historyLookup.session, true)}>Retry</button></div>}
+          {state.sessionsLoading ? <p className="sidebar-small-text">Loading chats...</p>
+            : state.sessions.length === 0 ? <p className="sidebar-small-text">No recent chats yet</p>
+              : state.sessions.map((session) => (
+                <button className={`recent-chat-item ${state.sessionId === session.sessionId ? "active" : ""}`} key={session.sessionId} onClick={() => handleHistoryClick(session)} disabled={state.isSending || Boolean(historyLookup.session)}>
+                  <MessageSquare size={18} /><span>{historyLookup.session?.sessionId === session.sessionId && !historyLookup.error ? "Checking..." : session.title || "Untitled Chat"}</span>
+                </button>
+              ))}
         </div>
 
         <div className="sidebar-footer">
-          <button className="sidebar-footer-btn">
-            <Settings size={19} />
-            Settings
-          </button>
-
-          <button className="sidebar-footer-btn logout" onClick={handleLogout}>
-            <LogOut size={19} />
-            Logout
-          </button>
+          {isManager && <button className="sidebar-footer-btn manager-dashboard-link" onClick={openManagerDashboard}><LayoutDashboard size={19} />Manager Dashboard</button>}
+          <button className="sidebar-footer-btn logout" onClick={handleLogout}><LogOut size={19} />Logout</button>
         </div>
       </aside>
 
-      <main className="chat-main">
+      {isCompact && isOpen && (
+        <button
+          type="button"
+          className="drawer-overlay"
+          aria-label="Close chat navigation"
+          onClick={() => closeDrawer(true)}
+          tabIndex={-1}
+        />
+      )}
+
+      <main
+        className="chat-main"
+        aria-hidden={isCompact && isOpen ? true : undefined}
+        inert={isCompact && isOpen ? true : undefined}
+      >
         <header className="chat-topbar">
-          <div>
-            <h1>Chat Assistant</h1>
-            <p>Ask machine issues and get troubleshooting support</p>
-          </div>
-
-          <div className="machine-select-control">
-            <Wrench size={19} />
-
-            <select
-              value={selectedMachineId}
-              onChange={(e) => setSelectedMachineId(e.target.value)}
-              disabled={machinesLoading}
+          <div className="chat-topbar-title">
+            <button
+              ref={triggerRef}
+              type="button"
+              className="navigation-menu-button"
+              aria-label="Open chat navigation"
+              aria-controls="assistant-sidebar"
+              aria-expanded={isOpen}
+              onClick={openDrawer}
             >
-              <option value="">
-                {machinesLoading ? "Loading machines..." : "Select Machine"}
-              </option>
-
-              {machines.map((machine) => (
-                <option key={machine._id} value={machine._id}>
-                  {machine.machineName || machine.name || "Unnamed Machine"}
-                </option>
-              ))}
-            </select>
+              <Menu size={23} />
+            </button>
+            <div><h1>Chat Assistant</h1><p>Ask machine issues and get troubleshooting support</p></div>
+          </div>
+          <div className="chat-topbar-actions">
+            <NotificationBell />
+            <div className="machine-select-control"><Wrench size={19} />
+              <select value={state.selectedMachineId} onChange={(event) => selectMachine(event.target.value)} disabled={state.machinesLoading || Boolean(state.sessionId)}>
+                <option value="">{state.machinesLoading ? "Loading machines..." : "Select Machine"}</option>
+                {state.machines.map((machine) => <option key={machine._id} value={machine._id}>{machine.machineName || machine.name || "Unnamed Machine"}</option>)}
+              </select>
+            </div>
           </div>
         </header>
 
-        {errorMessage && (
-          <div className="chat-error-banner">{errorMessage}</div>
-        )}
+        {state.error && <div className="chat-error-banner" role="alert">{state.error}</div>}
 
-        {messages.length === 0 ? (
+        {state.messages.length === 0 ? (
           <section className="chat-home-content">
-            <div className="home-bot-circle">
-              <Bot size={48} />
-            </div>
-
+            <div className="home-bot-circle"><Bot size={48} /></div>
             <h2>How can I help you today?</h2>
-
-            <p className="home-description">
-              Describe your machine issue, error, sound, pressure problem, or
-              upload an image for assistance.
-            </p>
-
+            <p className="home-description">Describe your machine issue, error, sound, pressure problem, or upload an image for assistance.</p>
             <div className="suggestion-grid">
-              {suggestions.map((item, index) => (
-                <button
-                  className="suggestion-card"
-                  key={index}
-                  onClick={() => handleSuggestionClick(item.title)}
-                >
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </button>
-              ))}
+              {suggestions.map((item) => <button className="suggestion-card" key={item.title} onClick={() => setDraft(item.title)}><h3>{item.title}</h3><p>{item.description}</p></button>)}
             </div>
           </section>
         ) : (
-          <section className="messages-area" ref={messagesAreaRef}>
-            {activeSessionLoading && (
-              <div className="history-loading">Loading chat history...</div>
-            )}
-
-            {messages.map((item) => (
-              <div
-                className={`message-row ${
-                  item.role === "user" ? "user-row" : "assistant-row"
-                }`}
-                key={item.id}
-              >
-                {item.role === "assistant" && (
-                  <div className="message-avatar">
-                    <Bot size={20} />
-                  </div>
-                )}
-
-                <div
-                  className={`message-bubble ${
-                    item.role === "user" ? "user-bubble" : "assistant-bubble"
-                  } ${item.isError ? "error-bubble" : ""}`}
-                >
-                  {item.role === "assistant" ? (
-                    <div className="markdown-content">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {item.content}
-                      </ReactMarkdown>
-                    </div>
-                  ) : (
-                    <p>{item.content}</p>
-                  )}
-
-                  {item.role === "assistant" && (
-                    <div className="response-meta">
-                      {item.usedKnowledge && (
-                        <span className="meta-pill">Internal Knowledge</span>
-                      )}
-
-                      {item.sourceType && (
-                        <span className="meta-pill light">
-                          {item.sourceType}
-                        </span>
-                      )}
-                    </div>
-                  )}
+          <section className="messages-area">
+            {state.historyLoading && <div className="history-loading">Loading chat history...</div>}
+            {state.messages.map((item) => (
+              <div className={`message-row ${item.role === "user" ? "user-row" : "assistant-row"}`} key={item.id}>
+                {item.role === "assistant" && <div className="message-avatar"><Bot size={20} /></div>}
+                <div className={`message-bubble ${item.role === "user" ? "user-bubble" : "assistant-bubble"} ${item.isPending ? "pending-bubble" : ""}`}>
+                  {item.role === "assistant" ? <div className="markdown-content"><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.content}</ReactMarkdown></div> : <p>{item.content}</p>}
+                  {item.role === "assistant" && (item.sourceType || item.sourceMessage || item.sources?.length > 0) && <SourceDetails message={item} />}
                 </div>
               </div>
             ))}
-
-            {loading && (
-              <div className="message-row assistant-row">
-                <div className="message-avatar">
-                  <Bot size={20} />
-                </div>
-
-                <div className="message-bubble assistant-bubble">
-                  <p className="typing-text">SmartAssist is thinking...</p>
-                </div>
-              </div>
-            )}
+            {state.isSending && <div className="message-row assistant-row"><div className="message-avatar"><Bot size={20} /></div><div className="message-bubble assistant-bubble"><p className="typing-text">SmartAssist is thinking...</p></div></div>}
           </section>
         )}
 
         <div className="chat-input-wrapper">
-          {latestAssistantMessage &&
-            !loading &&
-            !submittedFeedbackMessageIds.includes(
-              latestAssistantMessage.id,
-            ) && (
-              <div className="final-feedback-bar">
-                <button
-                  className="final-feedback-btn"
-                  disabled={
-                    feedbackLoadingMessageId === latestAssistantMessage.id
-                  }
-                  onClick={() =>
-                    handleSubmitFeedback(latestAssistantMessage, "correct")
-                  }
-                >
-                  Solved my issue - Send latest answer for Review
-                </button>
+          {state.showResolutionPrompt && !state.isSending && (
+            <div className="resolution-prompt">
+              <div><strong>Was this solution helpful?</strong><span>Confirm whether the issue is resolved or continue troubleshooting.</span></div>
+              <button className="resolution-btn resolved" onClick={() => submitResolution(true)} disabled={state.feedbackLoading}><CheckCircle size={18} />Resolved</button>
+              <button className="resolution-btn continue" onClick={continueTroubleshooting} disabled={state.feedbackLoading}><MessageSquare size={18} />Continue troubleshooting</button>
+            </div>
+          )}
+
+          {state.feedbackSubmitted ? (
+            <div className="issue-resolved-bar"><span><CheckCircle size={19} />Solution submitted for manager review.</span><button onClick={startNewChat}>Start New Chat</button></div>
+          ) : (
+            <>
+              {state.attachments.length > 0 && (
+                <div className="attachment-list">
+                  {state.attachments.map((attachment) => <AttachmentChip key={attachment.id} attachment={attachment} onRemove={() => removeAttachment(attachment.id)} disabled={state.isSending} />)}
+                </div>
+              )}
+              <div className="chat-input-box">
+                <input ref={fileInputRef} className="chat-file-input" type="file" accept={CHAT_ATTACHMENT_ACCEPT} multiple onChange={(event) => { addAttachments(event.target.files); event.target.value = ""; }} disabled={state.isSending} />
+                <button className="attach-btn" onClick={() => fileInputRef.current?.click()} disabled={state.isSending} aria-label="Attach image or PDF"><Paperclip size={22} /></button>
+                <input type="text" placeholder="Describe your issue..." value={state.draft} disabled={state.isSending} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.repeat) { event.preventDefault(); sendMessage(); } }} />
+                <button className="send-btn" onClick={sendMessage} disabled={state.isSending}><Send size={22} /></button>
               </div>
-            )}
-
-          {latestAssistantMessage &&
-            submittedFeedbackMessageIds.includes(latestAssistantMessage.id) && (
-              <div className="final-feedback-bar">
-                <span className="feedback-submitted-text">
-                  Latest helpful answer submitted for manager review
-                </span>
-              </div>
-            )}
-
-          <div className="chat-input-box">
-            <button className="attach-btn">
-              <Paperclip size={22} />
-            </button>
-
-            <input
-              type="text"
-              placeholder="Describe your issue..."
-              value={message}
-              disabled={loading}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleSend();
-                }
-              }}
-            />
-
-            <button
-              className="send-btn"
-              onClick={handleSend}
-              disabled={loading}
-            >
-              <Send size={22} />
-            </button>
-          </div>
+            </>
+          )}
         </div>
       </main>
     </div>
   );
-};
+}
 
-export default AssistantChatPage;
+function AttachmentChip({ attachment, onRemove, disabled }) {
+  const isImage = attachment.file.type.startsWith("image/") || /\.(jpe?g|png)$/i.test(attachment.file.name);
+  return (
+    <div className="attachment-chip">
+      {isImage ? <img src={attachment.previewUrl} alt="" /> : <FileText size={22} />}
+      <a href={attachment.previewUrl} target="_blank" rel="noreferrer">{attachment.file.name}</a>
+      <button onClick={onRemove} disabled={disabled} aria-label={`Remove ${attachment.file.name}`}><X size={15} /></button>
+    </div>
+  );
+}
+
+function SourceDetails({ message }) {
+  const sourceType = message.sourceType?.toLowerCase() || "general_ai";
+  return (
+    <div className={`source-details source-details--${sourceType}`}>
+      <strong>Source: {sourceTitles[sourceType] || sourceTitles.general_ai}</strong>
+      {message.sourceMessage && <p>{message.sourceMessage}</p>}
+      {message.sources?.map((source, index) => (
+        <div className="source-item" key={`${source.fileName || source.machineName || "source"}-${index}`}>
+          {source.machineName && <span><b>Machine:</b> {source.machineName}</span>}
+          {source.fileName && <span><b>File:</b> {source.fileName}</span>}
+          {source.type && <span><b>Type:</b> {source.type}</span>}
+          {typeof source.score === "number" && <span><b>Match:</b> {(source.score * 100).toFixed(0)}%</span>}
+        </div>
+      ))}
+    </div>
+  );
+}

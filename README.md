@@ -89,7 +89,6 @@ maint-ai-web/
 │   ├── pages/
 │   ├── App.jsx
 │   ├── main.jsx
-│   ├── App.css
 │   └── index.css
 ├── package.json
 ├── vite.config.js

@@ -1,0 +1,138 @@
+.upload-machine-page {
+  height: calc(100dvh - var(--header-height) - var(--page-block-padding));
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.upload-machine-card {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px;
+  border: 1px solid #e4dcc8;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.04);
+}
+
+.upload-machine-card label,
+.machine-file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.upload-machine-card input,
+.upload-machine-card textarea {
+  width: 100%;
+  border: 1px solid #e4dcc8;
+  border-radius: 18px;
+  padding: 15px 16px;
+  outline: none;
+  background: #f8f6f1;
+  color: #111827;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.upload-machine-card input:focus,
+.upload-machine-card textarea:focus {
+  border-color: #f1c84b;
+}
+
+.machine-file-field > input[type="file"] {
+  display: none;
+}
+
+.file-picker-button {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e4dcc8;
+  border-radius: 18px;
+  background: #f8f6f1;
+  color: #111827;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.file-picker-button svg {
+  color: #f97316;
+  flex: 0 0 auto;
+}
+
+.file-picker-button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove-file-button {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.machine-file-field small {
+  color: #7a7a7a;
+  font-weight: 600;
+}
+
+.upload-success {
+  padding: 16px;
+  border: 1px solid #bbf7d0;
+  border-radius: 18px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-weight: 800;
+}
+
+.upload-submit-button {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 16px;
+  background: #f1c84b;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.upload-submit-button:disabled,
+.file-picker-button:disabled,
+.remove-file-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 600px) {
+  .upload-machine-card {
+    gap: 18px;
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .upload-machine-card input,
+  .upload-machine-card textarea,
+  .file-picker-button {
+    border-radius: 14px;
+  }
+}

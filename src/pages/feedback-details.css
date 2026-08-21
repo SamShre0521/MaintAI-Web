@@ -1,0 +1,27 @@
+.feedback-details-page { height: calc(100dvh - var(--header-height) - var(--page-block-padding)); overflow-y: auto; overflow-x: hidden; padding: 0 8px 60px 0; }
+.feedback-details-header { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+.feedback-details-header h1 { margin: 0; color: #111827; font-size: 32px; font-weight: 900; }
+.feedback-status-banner { display: flex; align-items: center; gap: 13px; margin-bottom: 18px; padding: 18px; border: 1px solid #fde68a; border-radius: 22px; background: #fffbeb; color: #d97706; }
+.feedback-status-banner.approved { border-color: #bbf7d0; background: #f0fdf4; color: #16a34a; }
+.feedback-status-banner.rejected { border-color: #fca5a5; background: #fff1f2; color: #dc2626; }
+.feedback-status-banner > div { display: flex; flex-direction: column; gap: 4px; }
+.feedback-status-banner strong { text-transform: capitalize; }
+.feedback-status-banner span { color: #4b5563; font-size: 14px; font-weight: 700; }
+.feedback-success { margin-bottom: 18px; padding: 16px; border: 1px solid #bbf7d0; border-radius: 18px; background: #f0fdf4; color: #15803d; font-weight: 800; }
+.feedback-detail-card { margin-bottom: 14px; padding: 20px; border: 1px solid #e4dcc8; border-radius: 22px; background: #fff; }
+.feedback-detail-card h2, .feedback-conversation h2 { margin: 0 0 10px; color: #111827; font-size: 17px; font-weight: 900; }
+.feedback-detail-card p { margin: 0; color: #4b5563; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.feedback-detail-card textarea { width: 100%; border: 1px solid #e4dcc8; border-radius: 16px; padding: 14px; outline: none; background: #f8f6f1; color: #111827; font: inherit; line-height: 1.5; resize: vertical; }
+.feedback-detail-card textarea:focus { border-color: #f1c84b; }
+.feedback-conversation { margin-top: 24px; }
+.feedback-conversation-bubble { max-width: 75%; margin-bottom: 12px; padding: 14px; border: 1px solid #e4dcc8; border-radius: 18px; background: #fff; }
+.feedback-conversation-bubble.user { margin-left: auto; background: #fff4c7; }
+.feedback-conversation-bubble strong { color: #6b7280; font-size: 12px; }
+.feedback-conversation-bubble p { margin: 6px 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+.revision-number { color: #6b7280; font-weight: 700; }
+.resubmit-button, .feedback-state > button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 20px; padding: 0 20px; border: none; border-radius: 16px; background: #f1c84b; color: #111827; font-weight: 900; cursor: pointer; }
+.resubmit-button { width: 100%; }
+.resubmit-button:disabled { cursor: not-allowed; opacity: .65; }
+.feedback-state { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+@media (max-width: 700px) { .feedback-details-header { align-items: flex-start; flex-direction: column; } .feedback-conversation-bubble { max-width: 92%; } }
+@media (max-width: 600px) { .feedback-details-page { padding-right: 0; } .feedback-details-header h1 { font-size: 27px; overflow-wrap: anywhere; } .feedback-status-banner { align-items: flex-start; padding: 15px; border-radius: 18px; } .feedback-detail-card { padding: 16px; border-radius: 18px; } .feedback-conversation-bubble { max-width: 96%; } }

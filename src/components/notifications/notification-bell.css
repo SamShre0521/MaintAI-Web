@@ -1,0 +1,28 @@
+.notification-bell-button {
+  position: relative;
+  padding: 0;
+  color: #111827;
+  background: #ffffff;
+}
+
+.notification-bell-button:focus-visible {
+  outline: 3px solid rgba(241, 200, 75, 0.45);
+  outline-offset: 2px;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+}

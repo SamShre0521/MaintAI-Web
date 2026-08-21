@@ -8,12 +8,13 @@ import {
   Upload,
   LogOut,
   Bot,
+  X,
 } from "lucide-react";
 
 import { logout } from "../../features/auth/authSlice";
 import "./layout.css";
 
-export default function Sidebar() {
+export default function Sidebar({ drawerRef, isCompact, isOpen, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
@@ -23,20 +24,43 @@ export default function Sidebar() {
   const isManager = role === "manager";
 
   const handleLogout = () => {
+    onClose(false);
     dispatch(logout());
     navigate("/", { replace: true });
   };
 
+  const navigateTo = (path) => {
+    onClose(false);
+    navigate(path);
+  };
+
   return (
-    <aside className="sidebar">
+    <aside
+      ref={drawerRef}
+      id="application-sidebar"
+      className={`sidebar ${isOpen ? "sidebar--open" : ""}`}
+      aria-label="Application navigation"
+      aria-hidden={isCompact ? !isOpen : undefined}
+      inert={isCompact && !isOpen ? true : undefined}
+    >
       <div className="sidebar-top">
+        <button
+          type="button"
+          className="drawer-close-button"
+          data-drawer-close
+          aria-label="Close navigation menu"
+          onClick={() => onClose(true)}
+        >
+          <X size={22} />
+        </button>
+
         <div className="user-profile">
           <div className="logo-circle">
             <Bot size={26} color="white" />
           </div>
 
-          <div>
-            <div className="user-name">{user?.name || "User"}</div>
+          <div className="user-profile-details">
+            <div className="user-name" title={user?.name || user?.email || "User"}>{user?.name || user?.email || "User"}</div>
             <div className="user-role">{user?.role || "Role"}</div>
           </div>
         </div>
@@ -47,7 +71,7 @@ export default function Sidebar() {
               icon={<LayoutDashboard />}
               title="Dashboard"
               active={location.pathname === "/manager"}
-              onClick={() => navigate("/manager")}
+              onClick={() => navigateTo("/manager")}
             />
           )}
 
@@ -55,7 +79,7 @@ export default function Sidebar() {
             icon={<MessageSquarePlus />}
             title="New Chat"
             active={location.pathname === "/assistant"}
-            onClick={() => navigate("/assistant")}
+            onClick={() => navigateTo("/assistant")}
           />
 
           {isManager && (
@@ -64,21 +88,21 @@ export default function Sidebar() {
                 icon={<ClipboardList />}
                 title="Pending"
                 active={location.pathname === "/manager/pending"}
-                onClick={() => navigate("/manager/pending")}
+                onClick={() => navigateTo("/manager/pending")}
               />
 
               <MenuItem
                 icon={<CheckCircle />}
                 title="Approved"
                 active={location.pathname === "/manager/approved"}
-                onClick={() => navigate("/manager/approved")}
+                onClick={() => navigateTo("/manager/approved")}
               />
 
               <MenuItem
                 icon={<Upload />}
                 title="Upload Machine"
                 active={location.pathname === "/manager/upload-machine"}
-                onClick={() => navigate("/manager/upload-machine")}
+                onClick={() => navigateTo("/manager/upload-machine")}
               />
             </>
           )}
@@ -94,9 +118,14 @@ export default function Sidebar() {
 
 function MenuItem({ icon, title, active, onClick }) {
   return (
-    <div onClick={onClick} className={`menu-item ${active ? "active" : ""}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`menu-item ${active ? "active" : ""}`}
+      aria-current={active ? "page" : undefined}
+    >
       {icon}
       <span>{title}</span>
-    </div>
+    </button>
   );
 }

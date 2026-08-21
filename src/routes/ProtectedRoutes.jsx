@@ -1,8 +1,7 @@
 import { useSelector } from "react-redux";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
-const getDefaultAuthenticatedPath = (user) =>
-    user?.role?.toLowerCase() === "manager" ? "/manager" : "/assistant";
+import { getDefaultAuthenticatedPath, isRoleAllowed } from "./routeAccess.js";
 
 export function PublicOnlyRoute() {
     const { token, user } = useSelector((state) => state.auth);
@@ -22,12 +21,7 @@ export function ProtectedRoute({ allowedRoles }) {
         return <Navigate to="/" replace state={{ from: location }} />;
     }
 
-    const role = user.role?.toLowerCase();
-    const normalizedAllowedRoles = allowedRoles?.map((item) =>
-        item.toLowerCase(),
-    );
-
-    if (normalizedAllowedRoles && !normalizedAllowedRoles.includes(role)) {
+    if (!isRoleAllowed(user.role, allowedRoles)) {
         return <Navigate to={getDefaultAuthenticatedPath(user)} replace />;
     }
 

@@ -113,19 +113,20 @@ export default function LoginPage() {
 
 const styles = {
   page: {
-    minHeight: "100vh",
+    height: "100dvh",
     background: "#F8F6F1",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    padding: "clamp(12px, 5vw, 24px)",
+    overflowY: "auto",
   },
 
   card: {
     width: "100%",
     maxWidth: 430,
     background: "#FFFFFF",
-    padding: "36px 34px",
+    padding: "clamp(24px, 8vw, 36px) clamp(18px, 7vw, 34px)",
     borderRadius: 28,
     border: "1px solid #E4DCC8",
     boxShadow: "0 18px 45px rgba(0,0,0,0.08)",
@@ -146,7 +147,7 @@ const styles = {
   title: {
     margin: 0,
     color: "#111827",
-    fontSize: 32,
+    fontSize: "clamp(26px, 9vw, 32px)",
     fontWeight: 900,
     lineHeight: 1.2,
   },

@@ -1,9 +1,10 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   MessageSquare,
   Clock,
   CheckCircle,
+  XCircle,
   Library,
   RefreshCw,
 } from "lucide-react";
@@ -26,34 +27,53 @@ import { useNavigate } from "react-router-dom";
 
 export default function ManagerDashboard() {
   const dispatch = useDispatch();
+  const activeRequest = useRef(null);
+  const isMounted = useRef(true);
 
-  const { pendingFeedbacks, approvedFeedbacks, isLoading, error } =
+  const { pendingFeedbacks, approvedFeedbacks, rejectedFeedbacks, isLoading, error } =
     useSelector((state) => state.manager);
 
   const navigate = useNavigate();
   const loadDashboard = useCallback(async () => {
-    try {
-      dispatch(managerStart());
+    if (activeRequest.current) return activeRequest.current;
 
-      const pending = await getFeedbackByStatus("pending");
-      const approved = await getFeedbackByStatus("approved");
-
-      dispatch(
-        managerSuccess({
+    dispatch(managerStart());
+    const request = Promise.all([
+      getFeedbackByStatus("pending"),
+      getFeedbackByStatus("approved"),
+      getFeedbackByStatus("rejected"),
+    ])
+      .then(([pending, approved, rejected]) => {
+        if (!isMounted.current) return;
+        dispatch(managerSuccess({
           pendingFeedbacks: pending,
           approvedFeedbacks: approved,
-        })
-      );
-    } catch (err) {
-      dispatch(managerFailure(err.message));
-    }
+          rejectedFeedbacks: rejected,
+        }));
+      })
+      .catch((error) => {
+        if (isMounted.current) dispatch(managerFailure(error.message));
+      })
+      .finally(() => {
+        if (activeRequest.current === request) activeRequest.current = null;
+      });
+
+    activeRequest.current = request;
+    return request;
   }, [dispatch]);
 
   useEffect(() => {
+    isMounted.current = true;
     loadDashboard();
+    return () => {
+      isMounted.current = false;
+    };
   }, [loadDashboard]);
 
-  const totalFeedbacks = pendingFeedbacks.length + approvedFeedbacks.length;
+  const totalFeedbacks =
+    pendingFeedbacks.length +
+    approvedFeedbacks.length +
+    rejectedFeedbacks.length;
 
   return (
     <AppLayout>
@@ -67,7 +87,7 @@ export default function ManagerDashboard() {
           </p>
         </div>
 
-        <button className="refresh-btn" onClick={loadDashboard}>
+        <button className="refresh-btn" onClick={loadDashboard} disabled={isLoading}>
           <RefreshCw size={18} />
           Refresh
         </button>
@@ -102,6 +122,14 @@ export default function ManagerDashboard() {
               value={approvedFeedbacks.length}
               subtitle="Approved issues"
               color="#22C55E"
+            />
+
+            <MetricCard
+              icon={<XCircle />}
+              title="Rejected"
+              value={rejectedFeedbacks.length}
+              subtitle="Needs revision"
+              color="#DC2626"
             />
 
             <MetricCard

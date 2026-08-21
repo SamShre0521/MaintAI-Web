@@ -3,9 +3,30 @@
 =========================== */
 
 .app-layout {
+  --header-height: 88px;
+  --page-block-padding: 80px;
   display: flex;
+  height: 100dvh;
   min-height: 100vh;
+  overflow: hidden;
   background: #f8f6f1;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1200;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #111827;
+  color: #ffffff;
+  font-weight: 800;
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 /* ===========================
@@ -14,6 +35,10 @@
 
 .sidebar {
   width: 270px;
+  height: 100dvh;
+  flex: 0 0 270px;
+  position: relative;
+  z-index: 1000;
   background: #ffffff;
   border-right: 1px solid #ece6d7;
   display: flex;
@@ -23,13 +48,12 @@
 
 .sidebar-top {
   padding: 28px 20px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 45px;
+.drawer-close-button {
+  display: none;
 }
 
 .logo-circle {
@@ -42,12 +66,6 @@
   align-items: center;
 }
 
-.logo-title {
-  font-size: 38px;
-  font-weight: 800;
-  color: #1d2433;
-}
-
 .menu {
   display: flex;
   flex-direction: column;
@@ -55,6 +73,7 @@
 }
 
 .menu-item {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -72,6 +91,9 @@
   font-weight: 600;
 
   transition: .25s;
+  border: 0;
+  background: transparent;
+  text-align: left;
 }
 
 .menu-item:hover {
@@ -97,8 +119,8 @@
 =========================== */
 
 .header {
-
-  height: 88px;
+  height: var(--header-height);
+  min-height: var(--header-height);
 
   background: white;
 
@@ -113,8 +135,29 @@
   padding: 0 40px;
 }
 
-.header-title{
+.header-leading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
+.navigation-menu-button {
+  width: 44px;
+  height: 44px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: 1px solid #ece6d7;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #111827;
+  cursor: pointer;
+}
+
+.header-title{
+    margin: 0;
     font-size:50px;
 
     font-weight:800;
@@ -159,6 +202,10 @@
 
     flex:1;
 
+    min-width: 0;
+
+    min-height: 0;
+
     display:flex;
 
     flex-direction:column;
@@ -167,8 +214,16 @@
 
 .page {
     flex: 1;
+    min-width: 0;
+    min-height: 0;
     padding: 40px;
     overflow: hidden;
+}
+
+.page.page--scrollable {
+  min-height: 0;
+  max-height: calc(100dvh - var(--header-height));
+  overflow-y: auto;
 }
 
 .user-profile {
@@ -180,9 +235,16 @@
 }
 
 .user-name {
+  overflow: hidden;
   font-size: 22px;
   font-weight: 900;
   color: #111827;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-details {
+  min-width: 0;
 }
 
 .user-role {
@@ -201,4 +263,108 @@
 
 .menu-item.active svg {
   color: #111827;
+}
+
+.drawer-overlay {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .app-layout {
+    --header-height: 72px;
+    --page-block-padding: 48px;
+  }
+
+  .sidebar {
+    width: min(300px, calc(100vw - 48px));
+    max-width: 100%;
+    flex-basis: auto;
+    position: fixed;
+    inset: 0 auto 0 0;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 18px 0 45px rgba(17, 24, 39, 0.16);
+  }
+
+  .sidebar.sidebar--open {
+    transform: translateX(0);
+  }
+
+  .drawer-close-button {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 1;
+    border: 1px solid #ece6d7;
+    border-radius: 13px;
+    background: #ffffff;
+    color: #111827;
+    cursor: pointer;
+  }
+
+  .sidebar .user-profile {
+    padding-right: 44px;
+  }
+
+  .drawer-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    border: 0;
+    background: rgba(17, 24, 39, 0.45);
+    cursor: pointer;
+  }
+
+  .navigation-menu-button {
+    display: inline-flex;
+  }
+
+  .header {
+    padding: 0 24px;
+  }
+
+  .header-title {
+    font-size: 34px;
+  }
+
+  .page {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-layout {
+    --header-height: 64px;
+    --page-block-padding: 32px;
+  }
+
+  .header {
+    padding: 0 16px;
+  }
+
+  .header-title {
+    font-size: 28px;
+  }
+
+  .header .notification,
+  .navigation-menu-button {
+    width: 42px;
+    height: 42px;
+  }
+
+  .page {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
 }
