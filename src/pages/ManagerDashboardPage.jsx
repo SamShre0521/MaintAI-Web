@@ -4,9 +4,10 @@ import {
   MessageSquare,
   Clock,
   CheckCircle,
-  XCircle,
   Library,
   RefreshCw,
+  UserPlus,
+  FileText,
 } from "lucide-react";
 
 import AppLayout from "../components/layout/AppLayout";
@@ -23,14 +24,14 @@ import {
 } from "../components/common/AsyncState";
 
 import "./manager-dashboard.css";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function ManagerDashboard() {
   const dispatch = useDispatch();
   const activeRequest = useRef(null);
   const isMounted = useRef(true);
 
-  const { pendingFeedbacks, approvedFeedbacks, rejectedFeedbacks, isLoading, error } =
+  const { pendingFeedbacks, approvedFeedbacks, isLoading, error } =
     useSelector((state) => state.manager);
 
   const navigate = useNavigate();
@@ -41,14 +42,12 @@ export default function ManagerDashboard() {
     const request = Promise.all([
       getFeedbackByStatus("pending"),
       getFeedbackByStatus("approved"),
-      getFeedbackByStatus("rejected"),
     ])
-      .then(([pending, approved, rejected]) => {
+      .then(([pending, approved]) => {
         if (!isMounted.current) return;
         dispatch(managerSuccess({
           pendingFeedbacks: pending,
           approvedFeedbacks: approved,
-          rejectedFeedbacks: rejected,
         }));
       })
       .catch((error) => {
@@ -70,10 +69,7 @@ export default function ManagerDashboard() {
     };
   }, [loadDashboard]);
 
-  const totalFeedbacks =
-    pendingFeedbacks.length +
-    approvedFeedbacks.length +
-    rejectedFeedbacks.length;
+  const totalFeedbacks = pendingFeedbacks.length + approvedFeedbacks.length;
 
   return (
     <AppLayout>
@@ -87,10 +83,24 @@ export default function ManagerDashboard() {
           </p>
         </div>
 
-        <button className="refresh-btn" onClick={loadDashboard} disabled={isLoading}>
-          <RefreshCw size={18} />
-          Refresh
-        </button>
+        <div className="dashboard-actions">
+          <Link className="refresh-btn" to="/manager/knowledge-base">
+            <Library size={18} />
+            Manage documents and stored solutions
+          </Link>
+          <Link className="refresh-btn" to="/manager/invite">
+            <UserPlus size={18} />
+            Invite a user
+          </Link>
+          <Link className="refresh-btn" to="/documents">
+            <FileText size={18} />
+            Review document submissions
+          </Link>
+          <button className="refresh-btn" onClick={loadDashboard} disabled={isLoading}>
+            <RefreshCw size={18} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {isLoading && <LoadingState>Loading dashboard...</LoadingState>}
@@ -103,6 +113,7 @@ export default function ManagerDashboard() {
             <MetricCard
               icon={<MessageSquare />}
               title="Total Feedbacks"
+              to="/manager/feedback"
               value={totalFeedbacks}
               subtitle="In your department"
               color="#F1C84B"
@@ -111,6 +122,7 @@ export default function ManagerDashboard() {
             <MetricCard
               icon={<Clock />}
               title="Pending"
+              to="/manager/pending"
               value={pendingFeedbacks.length}
               subtitle="Needs review"
               color="#F97316"
@@ -119,22 +131,16 @@ export default function ManagerDashboard() {
             <MetricCard
               icon={<CheckCircle />}
               title="Approved"
+              to="/manager/approved"
               value={approvedFeedbacks.length}
               subtitle="Approved issues"
               color="#22C55E"
             />
 
             <MetricCard
-              icon={<XCircle />}
-              title="Rejected"
-              value={rejectedFeedbacks.length}
-              subtitle="Needs revision"
-              color="#DC2626"
-            />
-
-            <MetricCard
               icon={<Library />}
               title="Knowledge Base"
+              to="/manager/knowledge-base"
               value={approvedFeedbacks.length}
               subtitle="Stored solutions"
               color="#7C3AED"
@@ -180,9 +186,9 @@ export default function ManagerDashboard() {
   );
 }
 
-function MetricCard({ icon, title, value, subtitle, color }) {
+function MetricCard({ icon, title, value, subtitle, color, to }) {
   return (
-    <div className="metric-card">
+    <Link className="metric-card" to={to}>
       <div
         className="metric-icon"
         style={{
@@ -198,6 +204,6 @@ function MetricCard({ icon, title, value, subtitle, color }) {
       <div className="metric-subtitle" style={{ color }}>
         {subtitle}
       </div>
-    </div>
+    </Link>
   );
 }

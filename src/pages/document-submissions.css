@@ -1,0 +1,76 @@
+.document-submissions {
+  display: grid;
+  gap: 16px;
+  max-width: 820px;
+  padding-bottom: 20px;
+}
+
+.document-submissions > header,
+.document-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.document-submissions > header {
+  justify-content: space-between;
+}
+
+.document-submission,
+.document-dialog {
+  padding: 16px;
+  border: 1px solid #e4dcc8;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.document-submission-details,
+.document-dialog form,
+.document-dialog label {
+  display: grid;
+  gap: 8px;
+}
+
+.document-submission-details {
+  margin: 12px 0;
+  color: #374151;
+  overflow-wrap: anywhere;
+}
+
+.document-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 8px 12px;
+  border: 1px solid #e4dcc8;
+  border-radius: 8px;
+  background: #f8f6f1;
+  color: #111827;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.document-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.document-dialog {
+  width: min(460px, calc(100% - 32px));
+  margin: auto;
+}
+
+.document-dialog::backdrop {
+  background: #11182780;
+}
+
+.document-dialog textarea {
+  padding: 8px;
+  border: 1px solid #e4dcc8;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}

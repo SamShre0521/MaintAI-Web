@@ -60,7 +60,7 @@ export function chatReducer(state, action) {
         messages: [
           ...state.messages.map((message) =>
             message.id === state.pendingMessageId
-              ? { ...message, isPending: false }
+              ? { ...message, isPending: false, attachments: action.userAttachments ?? [] }
               : message,
           ),
           action.assistantMessage,

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { FileText, Upload, X } from "lucide-react";
 
 import AppLayout from "../components/layout/AppLayout";
@@ -61,6 +62,8 @@ export default function UploadMachinePage() {
         <div className="dashboard-header">
           <div><h1>Upload Machine Data</h1><p>Add machine specifications and its supporting manual or data file.</p></div>
         </div>
+
+        <p><Link to="/manager/knowledge-base?tab=documents">Add documents to an existing machine</Link></p>
 
         <form className="upload-machine-card" onSubmit={handleSubmit} noValidate>
           <label>Machine Name<input value={machineName} onChange={(event) => setMachineName(event.target.value)} placeholder="Hydraulic Press" disabled={isLoading} /></label>

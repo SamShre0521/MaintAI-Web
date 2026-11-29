@@ -1,14 +1,17 @@
+import AttachmentDownloadButton from "../features/attachments/AttachmentDownloadButton";
+import { getSourceUrl } from "../features/chat/answerSources";
+import AttachmentCard from "../features/attachments/AttachmentCard";
 import { useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Bot, CheckCircle, FileText, LayoutDashboard, LogOut, MessageSquare,
-  Menu, Paperclip, Plus, Send, Wrench, X,
+  Bot, CheckCircle, Copy, FileText, LayoutDashboard, LogOut, MessageSquare,
+  Menu, Paperclip, Plus, Search, Send, Wrench, X,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import { logout } from "../features/auth/authSlice";
+import useLogout from "../features/auth/useLogout";
 import { ErrorState } from "../components/common/AsyncState";
 import NotificationBell from "../components/notifications/NotificationBell";
 import { useResponsiveDrawer } from "../components/layout/useResponsiveDrawer";
@@ -32,14 +35,18 @@ const sourceTitles = {
   approved_knowledge_base: "Approved Knowledge Base",
   approved_feedback: "Approved Knowledge Base",
   knowledge_base: "Approved Knowledge Base",
-  mixed: "Internal Knowledge + Knowledge Base",
+  uploaded_document: "Uploaded document",
+  mixed: "Internal knowledge and uploaded documents",
+  web: "External web sources",
+  unverified: "No verified answer",
   general_ai: "General AI Knowledge",
 };
+
+const alternativePrompt = "Please suggest another evidence-based solution for the same machine and issue, different from your previous web answer. Use reliable sources. If no other verified solution is available, explain that.";
 
 export default function AssistantChatPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const dispatch = useDispatch();
   const fileInputRef = useRef(null);
   const [historyLookup, setHistoryLookup] = useState({ session: null, error: null });
   const user = useSelector((state) => state.auth.user);
@@ -59,12 +66,10 @@ export default function AssistantChatPage() {
     startNewChat, resetChat,
   } = useAssistantChat();
 
-  const handleLogout = () => {
+  const { handleLogout, isLoggingOut, logoutError } = useLogout(() => {
     closeDrawer(false);
     resetChat();
-    dispatch(logout());
-    navigate("/");
-  };
+  });
 
   const handleNewChat = () => {
     startNewChat();
@@ -142,8 +147,10 @@ export default function AssistantChatPage() {
         </div>
 
         <div className="sidebar-footer">
+          <button type="button" className="sidebar-footer-btn" onClick={() => navigate("/documents")}><FileText size={19} />Document submissions</button>
           {isManager && <button className="sidebar-footer-btn manager-dashboard-link" onClick={openManagerDashboard}><LayoutDashboard size={19} />Manager Dashboard</button>}
-          <button className="sidebar-footer-btn logout" onClick={handleLogout}><LogOut size={19} />Logout</button>
+          {logoutError && <p role="alert">{logoutError}</p>}
+          <button className="sidebar-footer-btn logout" onClick={handleLogout} disabled={isLoggingOut}><LogOut size={19} />{isLoggingOut ? "Logging out…" : "Logout"}</button>
         </div>
       </aside>
 
@@ -202,12 +209,23 @@ export default function AssistantChatPage() {
         ) : (
           <section className="messages-area">
             {state.historyLoading && <div className="history-loading">Loading chat history...</div>}
-            {state.messages.map((item) => (
+            {state.messages.map((item, index) => (
               <div className={`message-row ${item.role === "user" ? "user-row" : "assistant-row"}`} key={item.id}>
                 {item.role === "assistant" && <div className="message-avatar"><Bot size={20} /></div>}
                 <div className={`message-bubble ${item.role === "user" ? "user-bubble" : "assistant-bubble"} ${item.isPending ? "pending-bubble" : ""}`}>
                   {item.role === "assistant" ? <div className="markdown-content"><ReactMarkdown remarkPlugins={[remarkGfm]}>{item.content}</ReactMarkdown></div> : <p>{item.content}</p>}
+                  {item.role === "assistant" && item.sourceType === "web" && index === state.messages.length - 1 && !state.isSending && (
+                    <div className="message-copy">
+                      <button type="button" onClick={() => setDraft(alternativePrompt)}>
+                        <Search size={16} aria-hidden="true" /> Ask for another solution
+                      </button>
+                    </div>
+                  )}
                   {item.role === "assistant" && (item.sourceType || item.sourceMessage || item.sources?.length > 0) && <SourceDetails message={item} />}
+                  {!item.isPending && <CopyMessageButton text={item.content} role={item.role} />}
+                  {item.attachments?.map((attachment, index) => (
+                    <AttachmentCard key={attachment.id || index} attachment={attachment} />
+                  ))}
                 </div>
               </div>
             ))}
@@ -247,6 +265,30 @@ export default function AssistantChatPage() {
   );
 }
 
+function CopyMessageButton({ text, role }) {
+  const [feedback, setFeedback] = useState("");
+
+  async function copyMessage() {
+    setFeedback("");
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedback("Message copied");
+    } catch {
+      setFeedback("Could not copy. Select the message and copy it manually.");
+    }
+  }
+
+  return (
+    <div className="message-copy">
+      <button type="button" onClick={copyMessage} disabled={!text}
+        aria-label={role === "assistant" ? "Copy assistant response" : "Copy your message"}>
+        <Copy size={16} aria-hidden="true" /> Copy
+      </button>
+      <span role="status">{feedback}</span>
+    </div>
+  );
+}
+
 function AttachmentChip({ attachment, onRemove, disabled }) {
   const isImage = attachment.file.type.startsWith("image/") || /\.(jpe?g|png)$/i.test(attachment.file.name);
   return (
@@ -262,16 +304,33 @@ function SourceDetails({ message }) {
   const sourceType = message.sourceType?.toLowerCase() || "general_ai";
   return (
     <div className={`source-details source-details--${sourceType}`}>
-      <strong>Source: {sourceTitles[sourceType] || sourceTitles.general_ai}</strong>
+      <strong>Source: {sourceTitles[sourceType] || "Source information unavailable"}</strong>
       {message.sourceMessage && <p>{message.sourceMessage}</p>}
-      {message.sources?.map((source, index) => (
-        <div className="source-item" key={`${source.fileName || source.machineName || "source"}-${index}`}>
-          {source.machineName && <span><b>Machine:</b> {source.machineName}</span>}
-          {source.fileName && <span><b>File:</b> {source.fileName}</span>}
-          {source.type && <span><b>Type:</b> {source.type}</span>}
-          {typeof source.score === "number" && <span><b>Match:</b> {(source.score * 100).toFixed(0)}%</span>}
-        </div>
-      ))}
+      {message.sources?.map((source, index) => {
+        const url = getSourceUrl(source.url);
+        const uploader = source.uploaderName || (typeof source.uploadedBy === "object"
+          ? source.uploadedBy?.name || source.uploadedBy?.email || source.uploadedBy?._id
+          : source.uploadedBy);
+        return (
+          <div className="source-item" key={`${source.fileName || source.machineName || "source"}-${index}`}>
+            {url ? <a href={url} target="_blank" rel="noreferrer">{source.title || url}</a>
+              : <strong>{source.title || source.fileName || "Approved solution"}</strong>}
+            {source.machineName && <span><b>Machine:</b> {source.machineName}</span>}
+            {source.pageNumber != null && <span>Page {source.pageNumber}</span>}
+            {source.sectionNumber != null && <span>Section {source.sectionNumber}</span>}
+            {uploader && <span>Uploaded by {uploader}</span>}
+            {source.uploadedAt && <span>Uploaded {new Date(source.uploadedAt).toLocaleString()}</span>}
+            {source.updatedAt && <span>Updated {new Date(source.updatedAt).toLocaleString()}</span>}
+            {source.type && <span><b>Type:</b> {source.type}</span>}
+            {typeof source.score === "number" && <span><b>Match:</b> {(source.score * 100).toFixed(0)}%</span>}
+            {source.attachmentId && (
+              <div className="chat-attachment-actions">
+                <AttachmentDownloadButton id={source.attachmentId} label="Download source" />
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

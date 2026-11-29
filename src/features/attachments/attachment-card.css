@@ -1,0 +1,51 @@
+.chat-attachment-card {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e4dcc8;
+  border-radius: 12px;
+  background: #fff;
+  color: #374151;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.chat-attachment-card [role="alert"] {
+  color: #b91c1c;
+}
+
+.chat-attachment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chat-attachment-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #e4dcc8;
+  border-radius: 8px;
+  background: #f8f6f1;
+  color: #111827;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chat-attachment-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.attachment-download {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.attachment-download [role="alert"] {
+  color: #b91c1c;
+}

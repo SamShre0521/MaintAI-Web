@@ -794,3 +794,30 @@
     scroll-behavior: auto;
   }
 }
+
+.message-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.message-copy button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid #d7d2c6;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  cursor: pointer;
+}
+
+.message-copy button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

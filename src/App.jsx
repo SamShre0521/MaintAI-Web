@@ -1,8 +1,9 @@
+import BrowserPushListener from "./features/notifications/BrowserPushListener";
 import AppRoutes from "./routes/AppRoutes";
 
 function App(){
 
-    return <AppRoutes/>;
+    return <><BrowserPushListener /><AppRoutes /></>;
 
 }
 

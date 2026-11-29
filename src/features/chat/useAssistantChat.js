@@ -7,6 +7,8 @@ import {
   sendChatMessage,
   submitChatFeedback,
 } from "./chatService.js";
+import { normalizeAttachments } from "../attachments/attachmentService.js";
+import { getAnswerSources } from "./answerSources.js";
 import { chatReducer, initialChatState } from "./chatState.js";
 import {
   buildFeedbackPayload,
@@ -128,21 +130,21 @@ export function useAssistantChat() {
       });
       if (response.error) throw new Error(response.error);
 
-      const sources = response.knowledgeSources || response.sources || [];
+      const sources = getAnswerSources(response);
       const assistantMessage = {
         id: `assistant-${Date.now()}`,
         role: "assistant",
         content: response.reply || "No reply received.",
-        sourceType: response.sourceType || "general_ai",
+        sourceType: response.sourceType || "unverified",
         sourceMessage: response.sourceMessage || "",
         sources,
         usedKnowledge: Boolean(response.usedKnowledge || sources.length),
-        attachments: response.attachments || [],
       };
       clearPreviews();
       dispatch({
         type: "sendSucceeded",
         sessionId: response.sessionId,
+        userAttachments: normalizeAttachments(response.attachments),
         assistantMessage,
       });
       void refreshSessions();
@@ -168,6 +170,10 @@ export function useAssistantChat() {
           role: item.role,
           content: item.content || "",
           createdAt: item.createdAt,
+          sourceType: item.sourceType,
+          sourceMessage: item.sourceMessage,
+          sources: getAnswerSources(item),
+          attachments: normalizeAttachments(item.attachments),
         })),
       });
     } catch (error) {

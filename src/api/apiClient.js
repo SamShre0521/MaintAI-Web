@@ -10,8 +10,17 @@ const apiClient = axios.create({
     },
 });
 
+const publicAuthPaths = [
+    "/auth/login",
+    "/auth/signup",
+    "/auth/forgot-password",
+    "/auth/reset-password",
+];
+
 // Automatically attach JWT token
 apiClient.interceptors.request.use((config) => {
+
+    if (publicAuthPaths.includes(config.url)) return config;
 
     const token = localStorage.getItem("token");
 
@@ -26,9 +35,9 @@ apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
         const isUnauthorized = error.response?.status === 401;
-        const isLoginRequest = error.config?.url?.endsWith("/auth/login");
+        const isPublicAuthRequest = publicAuthPaths.includes(error.config?.url);
 
-        if (isUnauthorized && !isLoginRequest) {
+        if (isUnauthorized && !isPublicAuthRequest) {
             clearStoredAuth();
 
             if (window.location.pathname !== "/") {

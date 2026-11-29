@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
@@ -21,6 +21,7 @@ import {
   refreshUnreadCount,
 } from "../features/notifications/notificationSlice.js";
 import { isSafeNotificationIdentifier } from "../features/notifications/notificationNavigation.js";
+import { browserPushEnabled, hasBrowserPush, registerBrowserPush } from "../features/notifications/browserPush.js";
 import "./notifications.css";
 
 const notificationPresentation = {
@@ -31,6 +32,9 @@ const notificationPresentation = {
 };
 
 export default function NotificationsPage() {
+  const [pushEnabled, setPushEnabled] = useState(browserPushEnabled);
+  const [enablingPush, setEnablingPush] = useState(false);
+  const [pushError, setPushError] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { items, listStatus, listError } = useSelector(
@@ -45,6 +49,22 @@ export default function NotificationsPage() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  async function enablePush() {
+    setEnablingPush(true);
+    setPushError("");
+    try {
+      if (await Notification.requestPermission() !== "granted") {
+        throw new Error("Allow notifications in your browser settings and try again.");
+      }
+      await registerBrowserPush();
+      setPushEnabled(true);
+    } catch (error) {
+      setPushError(error.response?.data?.message || error.message || "Could not enable browser notifications.");
+    } finally {
+      setEnablingPush(false);
+    }
+  }
 
   const openNotification = (notification) => {
     if (!isSafeNotificationIdentifier(notification.id)) {
@@ -68,6 +88,16 @@ export default function NotificationsPage() {
             Refresh
           </button>
         </div>
+
+        {hasBrowserPush() && (
+          <div className="notification-state-stack">
+            <button type="button" onClick={enablePush} disabled={enablingPush}>
+              <Bell size={17} /> {enablingPush ? "Enabling…" : pushEnabled ? "Refresh browser notifications" : "Enable browser notifications"}
+            </button>
+            {pushEnabled && <p role="status">Browser notifications are enabled.</p>}
+            {pushError && <ErrorState>{pushError}</ErrorState>}
+          </div>
+        )}
 
         {(listStatus === "idle" || listStatus === "loading") && items.length === 0 && (
           <LoadingState>Loading notifications...</LoadingState>

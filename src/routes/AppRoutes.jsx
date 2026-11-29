@@ -1,4 +1,8 @@
 import { Routes, Route } from "react-router-dom";
+import DocumentSubmissionsPage from "../pages/DocumentSubmissionsPage";
+import KnowledgeBasePage from "../pages/KnowledgeBasePage";
+import InviteUserPage from "../pages/InviteUserPage";
+import PasswordResetPage from "../pages/PasswordResetPage";
 import LoginPage from "../pages/LoginPage";
 import ManagerDashboardPage from "../pages/ManagerDashboardPage";
 import AssistantChatPage from "../pages/AssistantChatPage";
@@ -22,6 +26,7 @@ export default function AppRoutes(){
                     path="/"
                     element={<LoginPage/>}
                 />
+                <Route path="/forgot-password" element={<PasswordResetPage />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>
@@ -29,6 +34,7 @@ export default function AppRoutes(){
                     path="/assistant"
                     element={<AssistantChatPage/>}
                 />
+                <Route path="/documents" element={<DocumentSubmissionsPage />} />
                 <Route path="/feedback/session/:sessionId" element={<FeedbackDetailsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/notifications/unavailable" element={<NotificationDetailsPage unavailable />} />
@@ -41,8 +47,11 @@ export default function AppRoutes(){
                     element={<ManagerDashboardPage/>}
                 />
                 <Route path="/manager/review/:feedbackId" element={<ManagerReviewPage />} />
-                <Route path="/manager/pending" element={<ManagerFeedbackListPage status="pending" />} />
-                <Route path="/manager/approved" element={<ManagerFeedbackListPage status="approved" />} />
+                <Route path="/manager/feedback" element={<ManagerFeedbackListPage key="all" status="all" />} />
+                <Route path="/manager/pending" element={<ManagerFeedbackListPage key="pending" status="pending" />} />
+                <Route path="/manager/approved" element={<ManagerFeedbackListPage key="approved" status="approved" />} />
+                <Route path="/manager/knowledge-base" element={<KnowledgeBasePage />} />
+                <Route path="/manager/invite" element={<InviteUserPage />} />
                 <Route path="/manager/upload-machine" element={<UploadMachinePage />} />
             </Route>
 

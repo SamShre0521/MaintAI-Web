@@ -1,0 +1,88 @@
+.knowledge-base {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+  padding-bottom: 20px;
+}
+
+.knowledge-base > header,
+.knowledge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.knowledge-base > header {
+  justify-content: space-between;
+}
+
+.knowledge-card,
+.knowledge-dialog {
+  padding: 16px;
+  border: 1px solid #e4dcc8;
+  border-radius: 16px;
+  background: white;
+}
+
+.knowledge-card,
+.knowledge-metadata,
+.knowledge-dialog form,
+.knowledge-dialog label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.knowledge-answer {
+  white-space: pre-wrap;
+}
+
+.knowledge-metadata {
+  color: #4b5563;
+  font-size: 14px;
+}
+
+.knowledge-actions button {
+  padding: 8px 12px;
+  border: 1px solid #e4dcc8;
+  border-radius: 8px;
+  background: #f8f6f1;
+  color: #111827;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.knowledge-actions button[aria-pressed="true"] {
+  background: #f1c84b;
+}
+
+.knowledge-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.knowledge-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+
+.knowledge-dialog::backdrop {
+  background: #11182780;
+}
+
+.knowledge-dialog textarea,
+.knowledge-dialog select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #e4dcc8;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.knowledge-dialog textarea {
+  resize: vertical;
+}

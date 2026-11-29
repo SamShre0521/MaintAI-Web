@@ -49,3 +49,11 @@ test("unsupported types and malformed identifiers never create routes", () => {
   assert.equal(isSafeNotificationIdentifier("valid_ID-123"), true);
   assert.equal(isSafeNotificationIdentifier("https://example.com"), false);
 });
+
+test("push notifications open only the inbox or a valid notification detail", async () => {
+  const { getPushNotificationPath } = await import("../src/features/notifications/pushNotificationPath.js");
+
+  assert.equal(getPushNotificationPath({ notificationId: "notification_42" }), "/notifications/notification_42");
+  assert.equal(getPushNotificationPath({ notificationId: "../manager", url: "https://example.com" }), "/notifications");
+  assert.equal(getPushNotificationPath(undefined), "/notifications");
+});

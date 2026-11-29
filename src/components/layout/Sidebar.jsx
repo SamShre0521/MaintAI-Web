@@ -1,9 +1,11 @@
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   MessageSquarePlus,
   ClipboardList,
+  FileText,
+  Library,
   CheckCircle,
   Upload,
   LogOut,
@@ -11,23 +13,18 @@ import {
   X,
 } from "lucide-react";
 
-import { logout } from "../../features/auth/authSlice";
+import useLogout from "../../features/auth/useLogout";
 import "./layout.css";
 
 export default function Sidebar({ drawerRef, isCompact, isOpen, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const dispatch = useDispatch();
 
   const { user } = useSelector((state) => state.auth);
   const role = user?.role?.toLowerCase();
   const isManager = role === "manager";
 
-  const handleLogout = () => {
-    onClose(false);
-    dispatch(logout());
-    navigate("/", { replace: true });
-  };
+  const { handleLogout, isLoggingOut, logoutError } = useLogout(() => onClose(false));
 
   const navigateTo = (path) => {
     onClose(false);
@@ -82,6 +79,13 @@ export default function Sidebar({ drawerRef, isCompact, isOpen, onClose }) {
             onClick={() => navigateTo("/assistant")}
           />
 
+          <MenuItem
+            icon={<FileText />}
+            title="Document submissions"
+            active={location.pathname === "/documents"}
+            onClick={() => navigateTo("/documents")}
+          />
+
           {isManager && (
             <>
               <MenuItem
@@ -99,6 +103,13 @@ export default function Sidebar({ drawerRef, isCompact, isOpen, onClose }) {
               />
 
               <MenuItem
+                icon={<Library />}
+                title="Knowledge base"
+                active={location.pathname === "/manager/knowledge-base"}
+                onClick={() => navigateTo("/manager/knowledge-base")}
+              />
+
+              <MenuItem
                 icon={<Upload />}
                 title="Upload Machine"
                 active={location.pathname === "/manager/upload-machine"}
@@ -110,17 +121,19 @@ export default function Sidebar({ drawerRef, isCompact, isOpen, onClose }) {
       </div>
 
       <div className="sidebar-bottom">
-        <MenuItem icon={<LogOut />} title="Logout" onClick={handleLogout} />
+        {logoutError && <p role="alert">{logoutError}</p>}
+        <MenuItem icon={<LogOut />} title={isLoggingOut ? "Logging out…" : "Logout"} onClick={handleLogout} disabled={isLoggingOut} />
       </div>
     </aside>
   );
 }
 
-function MenuItem({ icon, title, active, onClick }) {
+function MenuItem({ icon, title, active, onClick, disabled }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={`menu-item ${active ? "active" : ""}`}
       aria-current={active ? "page" : undefined}
     >

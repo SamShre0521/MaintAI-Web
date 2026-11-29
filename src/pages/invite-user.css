@@ -1,0 +1,54 @@
+.invite-user-page {
+  max-width: 660px;
+}
+
+.invite-user-page h1 {
+  margin: 16px 0;
+}
+
+.invite-user-page form {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid #e4dcc8;
+  border-radius: 24px;
+  background: white;
+}
+
+.invite-user-page label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.invite-user-page input,
+.invite-user-page select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e4dcc8;
+  border-radius: 12px;
+  background: #f8f6f1;
+  font: inherit;
+}
+
+.invite-user-page button {
+  width: fit-content;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #f1c84b;
+  color: #111827;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.invite-user-page button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.invite-user-result {
+  display: grid;
+  gap: 10px;
+}

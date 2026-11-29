@@ -29,6 +29,7 @@ test("successful first response stores session and clears recoverable inputs", (
   const next = chatReducer(state, {
     type: "sendSucceeded",
     sessionId: "new-session",
+    userAttachments: [{ id: "uploaded-photo", processingStatus: "processing" }],
     assistantMessage: { id: "a1", role: "assistant", content: "Check airflow" },
   });
 
@@ -38,6 +39,7 @@ test("successful first response stores session and clears recoverable inputs", (
   assert.equal(next.showResolutionPrompt, true);
   assert.equal(next.messages.length, 2);
   assert.equal(next.messages[0].isPending, false);
+  assert.deepEqual(next.messages[0].attachments, [{ id: "uploaded-photo", processingStatus: "processing" }]);
 });
 
 test("starting a new chat clears session-specific state", () => {
